@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>불교 전자서재 — 통합 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f5; --pan:#ffffff; --ink:#18201e; --mut:#5d6b67;
+  --line:#d9e0dd; --acc:#1d5547; --acc-ink:#ffffff; --tag:#eef3f1;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#121615; --pan:#1b211f; --ink:#e6ece9; --mut:#9aaba5;
+    --line:#2e3835; --acc:#7fc8b2; --acc-ink:#0d1513; --tag:#232d2a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif}
+header{background:var(--acc);color:var(--acc-ink);padding:20px 16px 18px}
+header .in, main{max-width:1100px;margin:0 auto}
+header h1{margin:0;font:700 clamp(22px,4vw,30px)/1.2 "Noto Serif KR",serif}
+header p{margin:6px 0 0;font-size:14px;opacity:.9}
+main{padding:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.toolbar input[type=search]{
+  flex:1 1 220px;min-height:44px;padding:8px 12px;border:1px solid var(--line);
+  border-radius:10px;background:var(--pan);color:var(--ink);font:inherit
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  border:1px solid var(--line);background:var(--pan);color:var(--ink);
+  border-radius:20px;padding:6px 14px;min-height:40px;cursor:pointer;font-size:14px
+}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.card{
+  background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;
+  display:flex;flex-direction:column;gap:8px;transition:border-color .15s,transform .15s
+}
+.card:hover{border-color:var(--acc);transform:translateY(-1px)}
+.card-top{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.card h2{margin:0;font:700 18px/1.3 "Noto Serif KR",serif}
+.fav{
+  border:0;background:transparent;font-size:20px;cursor:pointer;color:var(--mut);
+  padding:2px 6px;line-height:1
+}
+.fav[aria-pressed=true]{color:#d29a1c}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--mut)}
+.tag{background:var(--tag);padding:2px 8px;border-radius:6px;color:var(--ink)}
+.desc{margin:0;font-size:14px;color:var(--mut);line-height:1.6;flex:1}
+.actions{display:flex;gap:8px;margin-top:6px}
+.btn{
+  flex:1;text-align:center;text-decoration:none;border-radius:8px;padding:8px 12px;
+  font-size:14px;font-weight:500;min-height:40px;display:inline-flex;align-items:center;justify-content:center
+}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn.sec{border:1px solid var(--line);color:var(--ink);background:transparent}
+.empty{color:var(--mut);text-align:center;padding:32px;border:1px dashed var(--line);border-radius:12px}
+footer{max-width:1100px;margin:16px auto 32px;padding:0 16px;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <h1>불교 전자서재</h1>
+    <p id="summary">총 0개 문서 · 검색 및 분류별 모아보기</p>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="제목·설명·파일명 검색 (예: 금강경, 아함경, 음성)" aria-label="문서 검색">
+    <div class="chips" id="cats"></div>
+  </div>
+  <div class="grid" id="list"></div>
+</main>
+
+<footer>
+  * 모든 문서는 <code>books/</code> 하위 폴더에서 불러옵니다. 폴더 구조를 변경하지 말고 그대로 유지해 주세요.
+</footer>
+
+<script>
+const FILES = [
+  {
+    title: "01. 불교성전 (운허)",
+    file: "books/01_불교성전_운허_html판_V2_모바일개선.html",
+    cat: "성전·논서",
+    size: "1.4 MB",
+    date: "2026-12-19",
+    desc: "운허 스님 편 불교성전 HTML판 (V2 모바일 개선)."
+  },
+  {
+    title: "02. 금강경 한글본 31종",
+    file: "books/02_금강경_한글31본_v2_모바일개선.html",
+    cat: "경전",
+    size: "1.5 MB",
+    date: "2026-12-19",
+    desc: "소명분과 32분 · 고려본 한문·한글 · 언해본 현토 경문 · 금강경언해(1464) 원문 · 한글 번역 28종과 1967 범어사본 비교 읽기."
+  },
+  {
+    title: "03. 전자 아함경 (음성메뉴)",
+    file: "books/03_전자아함경_V2_모바일최적화_음성메뉴.html",
+    cat: "경전",
+    size: "8.8 MB",
+    date: "2026-12-19",
+    desc: "전자 아함경 V2 (모바일 최적화 및 음성 읽기 메뉴 포함)."
+  },
+  {
+    title: "04. 능엄경 합본",
+    file: "books/04_능엄경_합본_v2_모바일개선.html",
+    cat: "경전",
+    size: "2.4 MB",
+    date: "2026-12-19",
+    desc: "능엄경 합본 전자책 (모바일 개선 v2)."
+  },
+  {
+    title: "05. 선생경 · 여섯경 e북",
+    file: "books/05_선생경-여섯경-e북_V2_모바일최적화.html",
+    cat: "경전",
+    size: "2.1 MB",
+    date: "2026-12-19",
+    desc: "선생경 및 여섯경 e북 (V2 모바일 최적화)."
+  },
+  {
+    title: "06. 아함경의 기초교리",
+    file: "books/06_아함경의 기초교리.html",
+    cat: "성전·논서",
+    size: "0.5 MB",
+    date: "2026-12-18",
+    desc: "아함경의 핵심 기초교리 정리."
+  },
+  {
+    title: "07. 화중연화",
+    file: "books/07_화중연화_V2_모바일최적화.html",
+    cat: "성전·논서",
+    size: "23.1 MB",
+    date: "2026-12-19",
+    desc: "화중연화 V2 (모바일 최적화)."
+  }
+];
+
+const CATS = ["전체", "즐겨찾기", "경전", "성전·논서"];
+let curCat = "전체";
+const favKey = "buddha_lib_favs_v3";
+let favs = new Set(JSON.parse(localStorage.getItem(favKey) || "[]"));
+
+const $ = id => document.getElementById(id);
+function saveFavs() { localStorage.setItem(favKey, JSON.stringify([...favs])); }
+
+function renderCats() {
+  $("cats").innerHTML = CATS.map(c =>
+    `<button type="button" class="chip" data-c="${c}" aria-pressed="${curCat === c}">${c}</button>`
+  ).join("");
+  $("cats").querySelectorAll(".chip").forEach(btn => {
+    btn.onclick = () => { curCat = btn.dataset.c; renderCats(); renderList(); };
+  });
+}
+
+function renderList() {
+  const q = $("q").value.trim().toLowerCase();
+  const rows = FILES.filter(item => {
+    if (curCat === "즐겨찾기" && !favs.has(item.file)) return false;
+    if (curCat !== "전체" && curCat !== "즐겨찾기" && item.cat !== curCat) return false;
+    if (!q) return true;
+    return (item.title + " " + item.desc + " " + item.file + " " + item.cat).toLowerCase().includes(q);
+  });
+
+  $("summary").textContent = `전체 ${FILES.length}개 문서 중 ${rows.length}개 표시 · 즐겨찾기 ${favs.size}개`;
+
+  if (!rows.length) {
+    $("list").innerHTML = `<div class="empty">조건에 맞는 문서가 없습니다.</div>`;
+    return;
+  }
+
+  $("list").innerHTML = rows.map(item => {
+    const isFav = favs.has(item.file);
+    const url = encodeURI(item.file);
+    return `
+      <article class="card">
+        <div class="card-top">
+          <h2>${item.title}</h2>
+          <button class="fav" type="button" data-f="${item.file}" aria-pressed="${isFav}" title="즐겨찾기">${isFav ? "★" : "☆"}</button>
+        </div>
+        <div class="meta">
+          <span class="tag">${item.cat}</span>
+          <span class="tag">${item.size}</span>
+          <span class="tag">${item.date}</span>
+        </div>
+        <p class="desc">${item.desc}</p>
+        <div class="actions">
+          <a class="btn pri" href="${url}">열기</a>
+          <a class="btn sec" href="${url}" target="_blank" rel="noopener">새 탭</a>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  $("list").querySelectorAll(".fav").forEach(btn => {
+    btn.onclick = () => {
+      const f = btn.dataset.f;
+      if (favs.has(f)) favs.delete(f); else favs.add(f);
+      saveFavs(); renderList();
+    };
+  });
+}
+
+$("q").addEventListener("input", renderList);
+renderCats();
+renderList();
+</script>
+</body>
+</html>
